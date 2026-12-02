@@ -3161,6 +3161,9 @@ input {
 
 .item-card-image {
   display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 3px;
   height: 142px;
   overflow: hidden;
   place-items: center;
@@ -5067,4 +5070,61 @@ input {
 
 .admin-dashboard-body::before {
   content: none;
+}
+
+#item-photo {
+  position: relative;
+  overflow: hidden;
+}
+
+#item-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.photo-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(21, 63, 48, 0.85);
+  color: white;
+  font-size: 30px;
+  cursor: pointer;
+}
+
+.photo-previous {
+  left: 12px;
+}
+
+.photo-next {
+  right: 12px;
+}
+
+.photo-arrow:hover {
+  background: #103629;
+}
+
+.report-chart-container {
+  position: relative;
+  width: 100%;
+  height: 380px;
+  margin: 20px 0 30px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e5e9e2;
+  border-radius: 12px;
+}
+
+@media (max-width: 768px) {
+  .report-chart-container {
+    height: 300px;
+    padding: 12px;
+  }
 }

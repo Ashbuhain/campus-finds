@@ -93,11 +93,50 @@ if ($isAdmin) {
         document.querySelector("#item-description").textContent = item.description;
         document.querySelector("#item-owner").textContent = Number(item.is_mine) ? "This is your report." : `Reported by ${item.reporter_first_name}`;
         if (Number(item.has_image)) {
-          const image = document.createElement("img");
-          image.src = `api.php?action=image&id=${encodeURIComponent(item.id)}`;
-          image.alt = item.title;
-          document.querySelector("#item-photo").append(image);
-        } else {
+        const imageIds = String(item.image_ids || "")
+        .split(",")
+        .filter(Boolean);
+
+        const photoContainer = document.querySelector("#item-photo");
+
+        console.log("Image IDs:", imageIds);
+        console.log("Photo container:", photoContainer);
+        let currentIndex = 0;
+
+        const image = document.createElement("img");
+        image.alt = item.title;
+        image.loading = "lazy";
+
+        function showPhoto(index) {
+          currentIndex = (index + imageIds.length) % imageIds.length;
+          image.src = `api.php?action=image&imageId=${encodeURIComponent(imageIds[currentIndex])}`;
+        }
+
+        photoContainer.append(image);
+
+        if (imageIds.length > 1) {
+          const previousButton = document.createElement("button");
+          previousButton.type = "button";
+          previousButton.textContent = "‹";
+          previousButton.className = "photo-arrow photo-previous";
+          previousButton.setAttribute("aria-label", "Previous photo");
+          previousButton.addEventListener("click", () => showPhoto(currentIndex - 1));
+
+          const nextButton = document.createElement("button");
+          nextButton.type = "button";
+          nextButton.textContent = "›";
+          nextButton.className = "photo-arrow photo-next";
+          nextButton.setAttribute("aria-label", "Next photo");
+          nextButton.addEventListener("click", () => showPhoto(currentIndex + 1));
+
+          photoContainer.append(previousButton, nextButton);
+        }
+
+        if (imageIds.length > 0) {
+          showPhoto(0);
+        }
+      }
+        else {
           const placeholder = document.createElement("span");
           placeholder.className = "item-image-placeholder";
           placeholder.textContent = item.item_type === "found" ? "▧" : "⌕";

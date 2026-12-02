@@ -68,6 +68,9 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
           </div>
           <section class="report-section" aria-labelledby="summary-section-title">
             <h3 id="summary-section-title"><span>01</span> Weekly &amp; monthly item report summary</h3>
+            <div class="report-chart-container">
+            <canvas id="item-report-chart"></canvas>
+           </div>
             <div class="monthly-report-table-wrap">
               <table class="monthly-report-table">
                 <caption class="sr-only">Lost and found item report summary</caption>
@@ -86,6 +89,8 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
                 </tbody>
               </table>
             </div>
+
+            <div class="report-pagination" id="report-pagination"></div>
           </section>
           <footer class="monthly-report-footer">
             <span>Campus Finds · Cavite State University, Cavite City Campus</span>
@@ -95,6 +100,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
       </div>
     </main>
   </div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
     document.querySelector("#report-generated-date").textContent = new Intl.DateTimeFormat("en-PH", {
       year: "numeric",
@@ -103,8 +109,15 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
     }).format(new Date());
 
     let reportRequest = 0;
+    let reportCurrentPage = 1;
+    const reportsPerPage = 10;
+    let currentReportItems = [];
+    function renderReportItems(items, resetPage = true) {
+      if (resetPage) {
+        currentReportItems = items;
+        reportCurrentPage = Math.ceil(items.length / reportsPerPage) || 1;
+      }
 
-    function renderReportItems(items) {
       const rows = document.querySelector("#report-rows");
       rows.replaceChildren();
       if (items.length === 0) {
@@ -114,10 +127,20 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
         emptyCell.textContent = "No item reports found for this period.";
         row.append(emptyCell);
         rows.append(row);
+        document.querySelector("#report-pagination").replaceChildren();
         return;
       }
 
-      for (const item of items) {
+      const totalPages = Math.ceil(currentReportItems.length / reportsPerPage);
+      reportCurrentPage = Math.min(reportCurrentPage, totalPages);
+
+      const startIndex = (totalPages - reportCurrentPage) * reportsPerPage;
+      const pageItems = currentReportItems.slice(
+        startIndex,
+        startIndex + reportsPerPage
+      );
+
+      for (const item of pageItems) {
         const row = document.createElement("tr");
         const typeCell = document.createElement("td");
         const typeLabel = document.createElement("span");
@@ -182,7 +205,43 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
         row.append(typeCell, itemCell, detailsCell, claimStatusCell, weeklyCell, monthlyCell);
         rows.append(row);
       }
+
+        const pagination = document.querySelector("#report-pagination");
+        pagination.replaceChildren();
+
+        if (totalPages > 1) {
+          const previousButton = document.createElement("button");
+          previousButton.textContent = "‹";
+          previousButton.disabled = reportCurrentPage === totalPages;
+          previousButton.addEventListener("click", () => {
+            reportCurrentPage++;
+            renderReportItems(currentReportItems, false);
+          });
+          pagination.append(previousButton);
+
+          for (let page = totalPages; page >= 1; page--) {
+            const pageButton = document.createElement("button");
+            pageButton.textContent = page;
+            pageButton.className = page === reportCurrentPage ? "active" : "";
+            pageButton.addEventListener("click", () => {
+              reportCurrentPage = page;
+              renderReportItems(currentReportItems, false);
+            });
+            pagination.append(pageButton);
+          }
+
+          const nextButton = document.createElement("button");
+          nextButton.textContent = "›";
+          nextButton.disabled = reportCurrentPage === 1;
+          nextButton.addEventListener("click", () => {
+            reportCurrentPage--;
+            renderReportItems(currentReportItems, false);
+          });
+          pagination.append(nextButton);
+        }
+
     }
+    
 
     async function loadReport() {
       const errorMessage = document.querySelector("#monthly-report-error");
@@ -217,6 +276,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
         const typeLabel = type === "all" ? "ALL REPORT TYPES" : `${type.toUpperCase()} ITEMS`;
         document.querySelector("#report-type-label").textContent = `${typeLabel} · AUTO-UPDATED`;
         renderReportItems(report.items);
+        renderItemReportChart(report.items);
         errorMessage.hidden = true;
         document.querySelector("#print-report").disabled = false;
       } catch (error) {
@@ -226,6 +286,87 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
         errorMessage.hidden = false;
       }
     }
+    let itemReportChart = null;
+
+function renderItemReportChart(items) {
+  const periodType = document.querySelector("#report-period-filter").value;
+  console.log("Chart function called!");
+  console.log("Chart report items:", items);
+
+  const lostCount = items
+    .filter(item => item.item_type === "lost")
+    .reduce((total, item) => total + Number(
+      periodType === "weekly" ? item.weekly_count : item.monthly_count
+    ), 0);
+
+  const foundCount = items
+    .filter(item => item.item_type === "found")
+    .reduce((total, item) => total + Number(
+      periodType === "weekly" ? item.weekly_count : item.monthly_count
+    ), 0);
+
+  const labels = periodType === "both"
+    ? ["Lost Items", "Found Items"]
+    : ["Lost Items", "Found Items"];
+
+  const weeklyLost = items
+    .filter(item => item.item_type === "lost")
+    .reduce((total, item) => total + Number(item.weekly_count), 0);
+
+  const weeklyFound = items
+    .filter(item => item.item_type === "found")
+    .reduce((total, item) => total + Number(item.weekly_count), 0);
+
+  const monthlyLost = items
+    .filter(item => item.item_type === "lost")
+    .reduce((total, item) => total + Number(item.monthly_count), 0);
+
+  const monthlyFound = items
+    .filter(item => item.item_type === "found")
+    .reduce((total, item) => total + Number(item.monthly_count), 0);
+
+  const datasets = periodType === "both"
+    ? [
+        { label: "Weekly", data: [weeklyLost, weeklyFound] },
+        { label: "Monthly", data: [monthlyLost, monthlyFound] }
+      ]
+    : [
+        { label: "Reports", data: [lostCount, foundCount] }
+      ];
+
+  const ctx = document.querySelector("#item-report-chart");
+  console.log("Chart canvas:", ctx);
+  console.log("Chart.js available:", typeof Chart);
+
+  if (itemReportChart) {
+    itemReportChart.destroy();
+  }
+
+  itemReportChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: "top"
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            precision: 0
+          }
+        }
+      }
+    }
+  });
+}
 
     document.querySelector("#print-report").addEventListener("click", () => window.print());
     document.querySelector("#report-period-filter").addEventListener("change", loadReport);

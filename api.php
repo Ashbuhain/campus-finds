@@ -62,6 +62,9 @@ try {
             'SELECT i.id, i.item_type, i.title, i.category, i.description, i.location, i.incident_date, i.incident_time,
                     i.status, i.created_at, u.first_name AS reporter_first_name, u.last_name AS reporter_last_name,
                     EXISTS (SELECT 1 FROM item_images im WHERE im.item_id = i.id) AS has_image,
+                    (SELECT GROUP_CONCAT(im.image_id ORDER BY im.image_id ASC)
+                    FROM item_images im
+                    WHERE im.item_id = i.id) AS image_ids,
                     (SELECT COUNT(*) FROM claims c WHERE c.item_id = i.id AND c.status IN (\'pending\', \'processing\')) AS pending_claims,
                     EXISTS (SELECT 1 FROM claims c WHERE c.item_id = i.id AND c.status IN (\'pending\', \'processing\')) AS is_claimed
              FROM items i JOIN users u ON u.id = i.reporter_id
@@ -121,6 +124,9 @@ try {
                     i.status, i.created_at, u.first_name AS reporter_first_name, u.last_name AS reporter_last_name,
                     i.reporter_id = :viewer_owner AS is_mine,
                     EXISTS (SELECT 1 FROM item_images im WHERE im.item_id = i.id) AS has_image,
+                    (SELECT GROUP_CONCAT(im.image_id ORDER BY im.image_id ASC)
+                    FROM item_images im
+                    WHERE im.item_id = i.id) AS image_ids,
                     (SELECT COUNT(*) FROM claims c WHERE c.item_id = i.id AND c.status IN (\'pending\', \'processing\')) AS pending_claims,
                     (SELECT status FROM claims c WHERE c.item_id = i.id AND c.claimant_id = :viewer_id LIMIT 1) AS my_claim_status
              FROM items i JOIN users u ON u.id = i.reporter_id

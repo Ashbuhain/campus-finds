@@ -122,6 +122,7 @@ if ($isAdmin) {
         <?php endif; ?>
         <p class="inline-message" id="browse-message" role="status" aria-live="polite"></p>
         <div class="item-grid<?= $isAdmin ? ' admin-browse-grid' : '' ?>" id="item-grid" aria-live="polite"></div>
+        <nav class="admin-pagination" id="browse-pagination" aria-label="Browse item pages"></nav>
         <div class="admin-empty-state" id="browse-empty" hidden>
           <span aria-hidden="true"><?= $isAdmin ? '☷' : '⌕' ?></span>
           <strong>No matching reports yet</strong>
@@ -167,22 +168,42 @@ if ($isAdmin) {
         : parsed.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
     }
 
-    function renderItems(items) {
+    let browseCurrentPage = 1;
+    const browsePageSize = 10;
+    let currentBrowseItems = [];
+    function renderItems(items, resetPage = true) {
+    if (resetPage) {
+      currentBrowseItems = items;
+      browseCurrentPage = Math.ceil(items.length / browsePageSize) || 1;
+    }
+
+    const totalPages = Math.ceil(currentBrowseItems.length / browsePageSize);
+    browseCurrentPage = Math.min(browseCurrentPage, Math.max(totalPages, 1));
+
+    const startIndex = (totalPages - browseCurrentPage) * browsePageSize;
+    const pageItems = currentBrowseItems.slice(startIndex, startIndex + browsePageSize);
       itemGrid.replaceChildren();
       itemGrid.classList.toggle("admin-list-view", isAdminBrowse && document.querySelector('[data-browse-view="list"]').classList.contains("active"));
-      for (const item of items) {
+      for (const item of pageItems) {
         const card = document.createElement("article");
         card.className = `item-card${isAdminBrowse ? " admin-browse-card" : ""}`;
         const imageLink = document.createElement("a");
         imageLink.className = "item-card-image";
         imageLink.href = `item-details.php?id=${encodeURIComponent(item.id)}`;
         if (Number(item.has_image)) {
+        const imageIds = String(item.image_ids || "")
+          .split(",")
+          .filter(Boolean);
+
+        for (const imageId of imageIds) {
           const image = document.createElement("img");
-          image.src = `api.php?action=image&id=${encodeURIComponent(item.id)}`;
+          image.src = `api.php?action=image&imageId=${encodeURIComponent(imageId)}`;
           image.alt = item.title;
           image.loading = "lazy";
           imageLink.append(image);
-        } else {
+        }
+      }
+        else {
           const placeholder = document.createElement("span");
           placeholder.className = "item-image-placeholder";
           placeholder.setAttribute("aria-hidden", "true");
@@ -263,11 +284,41 @@ if ($isAdmin) {
         card.append(imageLink, content);
         itemGrid.append(card);
       }
-      emptyState.hidden = items.length > 0;
-      if (isAdminBrowse) {
-        const resultCount = document.querySelector("#browse-result-count");
-        resultCount.textContent = `${items.length} reviewed report${items.length === 1 ? "" : "s"}`;
-      }
+      emptyState.hidden = currentBrowseItems.length > 0;
+
+if (isAdminBrowse) {
+  const resultCount = document.querySelector("#browse-result-count");
+  resultCount.textContent = `${currentBrowseItems.length} reviewed report${currentBrowseItems.length === 1 ? "" : "s"}`;
+}
+
+const pagination = document.querySelector("#browse-pagination");
+pagination.replaceChildren();
+pagination.hidden = totalPages <= 1;
+
+if (totalPages > 1) {
+  const addPageButton = (label, targetPage, isCurrent = false, ariaLabel = "") => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = isCurrent ? "admin-page-button active" : "admin-page-button";
+    button.textContent = label;
+    button.disabled = targetPage === browseCurrentPage;
+    if (ariaLabel) button.setAttribute("aria-label", ariaLabel);
+    if (isCurrent) button.setAttribute("aria-current", "page");
+    button.addEventListener("click", () => {
+      browseCurrentPage = targetPage;
+      renderItems(currentBrowseItems, false);
+    });
+    pagination.append(button);
+  };
+
+    addPageButton("‹", Math.min(browseCurrentPage + 1, totalPages), false, "Previous page");
+
+    for (let pageNumber = totalPages; pageNumber >= 1; pageNumber--) {
+      addPageButton(String(pageNumber), pageNumber, pageNumber === browseCurrentPage, `Page ${pageNumber}`);
+    }
+
+    addPageButton("›", Math.max(browseCurrentPage - 1, 1), false, "Next page");
+  }
     }
 
     function renderAdminCategoryFilters(items) {

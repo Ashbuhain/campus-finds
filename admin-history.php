@@ -29,6 +29,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
           <div class="admin-panel-heading"><div><h2 id="item-history-heading">Report and review activity</h2><p>Newest activity appears first.</p></div><span class="admin-count-pill" id="history-count">Loading…</span></div>
           <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Item</th><th>Type</th><th>Reported by</th><th>Activity</th><th>Current status</th><th>Handled by</th></tr></thead><tbody id="history-rows"></tbody></table></div>
           <div class="admin-empty-state" id="history-empty" hidden><strong>No item history yet</strong><p>Student lost and found reports will appear here.</p></div>
+          <nav class="admin-pagination" id="history-pagination" aria-label="Item history pages"></nav>
         </section>
         <footer class="dashboard-footer"><span>Campus Finds · CvSU Cavite City Campus</span><span>Item report and review records</span></footer>
       </div>
@@ -37,6 +38,71 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
   <script>
     const historyRows = document.querySelector('#history-rows'), errorBox = document.querySelector('#history-error');
     function addCell(row, value) { const cell = document.createElement('td'); cell.textContent = value || '—'; row.append(cell); }
+    let historyEntries = [];
+    const historyPageSize = 10;
+
+    function renderHistoryPage(page = 1) {
+      historyRows.replaceChildren();
+
+      const pagination = document.querySelector("#history-pagination");
+      pagination.replaceChildren();
+
+      const pageCount = Math.ceil(historyEntries.length / historyPageSize);
+      const activePage = Math.min(Math.max(page, 1), Math.max(pageCount, 1));
+      const start = (pageCount - activePage) * historyPageSize;
+
+      for (const event of historyEntries.slice(start, start + historyPageSize)) {
+        const row = document.createElement("tr");
+
+        addCell(row, event.event_at);
+        addCell(row, event.title);
+        addCell(row, event.item_type === "found" ? "Found" : "Lost");
+        addCell(row, `${event.reporter_first_name} ${event.reporter_last_name}`);
+        addCell(row, event.details);
+        addCell(row, event.current_status);
+        addCell(row, event.actor_first_name
+          ? `${event.actor_first_name} ${event.actor_last_name}`
+          : "—");
+
+        historyRows.append(row);
+      }
+
+      pagination.hidden = pageCount <= 1;
+
+      if (pageCount > 1) {
+        const addPageButton = (label, targetPage, isCurrent = false) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = isCurrent
+            ? "admin-page-button active"
+            : "admin-page-button";
+          button.textContent = label;
+          button.disabled = targetPage === activePage;
+
+          if (isCurrent) {
+            button.setAttribute("aria-current", "page");
+          }
+
+          button.addEventListener("click", () => {
+            renderHistoryPage(targetPage);
+          });
+
+          pagination.append(button);
+        };
+
+        addPageButton("‹", Math.min(activePage + 1, pageCount));
+
+        for (let pageNumber = pageCount; pageNumber >= 1; pageNumber--) {
+          addPageButton(
+            String(pageNumber),
+            pageNumber,
+            pageNumber === activePage
+          );
+        }
+
+        addPageButton("›", Math.max(activePage - 1, 1));
+      }
+    }
     async function loadHistory() {
       try {
         const response = await fetch('api.php?action=admin-history', { credentials: 'same-origin' }), result = await response.json();
@@ -44,16 +110,8 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
         const entries = result.history || [];
         document.querySelector('#history-count').textContent = `${entries.length} record${entries.length === 1 ? '' : 's'}`;
         document.querySelector('#history-empty').hidden = entries.length > 0;
-        historyRows.replaceChildren();
-        for (const event of entries) {
-          const row = document.createElement('tr');
-          addCell(row, event.event_at); addCell(row, event.title);
-          addCell(row, event.item_type === 'found' ? 'Found' : 'Lost');
-          addCell(row, `${event.reporter_first_name} ${event.reporter_last_name}`);
-          addCell(row, event.details); addCell(row, event.current_status);
-          addCell(row, event.actor_first_name ? `${event.actor_first_name} ${event.actor_last_name}` : '—');
-          historyRows.append(row);
-        }
+        historyEntries = entries;
+        renderHistoryPage(Math.ceil(entries.length / historyPageSize) || 1);
       } catch (error) { errorBox.textContent = error.message || 'Could not load item history.'; errorBox.hidden = false; }
     }
     loadHistory();

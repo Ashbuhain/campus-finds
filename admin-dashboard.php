@@ -131,7 +131,10 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
     let currentItems = [];
 
    function addCell(row, value) {
-  // existing code
+  const cell = document.createElement("td");
+  cell.textContent = value || "—";
+  row.append(cell);
+  return cell;
 }
 
 // PASTE openItemPhotoManager() HERE
@@ -269,10 +272,10 @@ async function openItemPhotoManager(item) {
       const pending = items.filter((item) => item.status === "pending");
       document.querySelector("#item-review-count").textContent = `${pending.length} pending`;
       document.querySelector("#item-review-empty").hidden = items.length > 0;
-      const pageSize = 6;
+      const pageSize = 10;
       const pageCount = Math.ceil(items.length / pageSize);
       const activePage = Math.min(Math.max(page, 1), Math.max(pageCount, 1));
-      const start = (activePage - 1) * pageSize;
+      const start = (pageCount - activePage) * pageSize;
       for (const item of items.slice(start, start + pageSize)) {
         const row = document.createElement("tr");
         const itemCell = addCell(row, "");
@@ -302,19 +305,19 @@ async function openItemPhotoManager(item) {
       
         itemCell.append(itemSummary);
 
-const managePhotosButton = document.createElement("button");
-managePhotosButton.type = "button";
-managePhotosButton.className = "admin-page-button";
-managePhotosButton.textContent = "Manage Photos";
+      const managePhotosButton = document.createElement("button");
+      managePhotosButton.type = "button";
+      managePhotosButton.className = "admin-page-button";
+      managePhotosButton.textContent = "Manage Photos";
 
-managePhotosButton.addEventListener("click", () => {
-  console.log("Manage Photos clicked. Report ID:", item.id);
-  openItemPhotoManager(item);
-});
+      managePhotosButton.addEventListener("click", () => {
+        console.log("Manage Photos clicked. Report ID:", item.id);
+        openItemPhotoManager(item);
+      });
 
-itemCell.append(managePhotosButton);
+      itemCell.append(managePhotosButton);
 
-addCell(row, item.item_type);
+      addCell(row, item.item_type);
 
         addCell(row, `${item.reporter_first_name} ${item.reporter_last_name}`);
         const statusCell = addCell(row, "");
@@ -339,11 +342,11 @@ addCell(row, item.item_type);
           button.addEventListener("click", () => renderItemReviews(currentItems, targetPage));
           pagination.append(button);
         };
-        addPageButton("‹", Math.max(activePage - 1, 1), false, "Previous page");
-        for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
+        addPageButton("‹", Math.min(activePage + 1, pageCount), false, "Previous page");
+        for (let pageNumber = pageCount; pageNumber >= 1; pageNumber -= 1) {
           addPageButton(String(pageNumber), pageNumber, pageNumber === activePage, `Page ${pageNumber}`);
         }
-        addPageButton("›", Math.min(activePage + 1, pageCount), false, "Next page");
+        addPageButton("›", Math.max(activePage - 1, 1), false, "Next page");
       }
     }
 
@@ -527,7 +530,10 @@ addCell(row, item.item_type);
         document.querySelector("#student-count").textContent = summary.summary.student;
         document.querySelector("#pending-report-count").textContent = summary.items.pending;
         document.querySelector("#found-report-count").textContent = summary.items.found;
-        renderItemReviews(itemResult.items);
+        renderItemReviews(
+        itemResult.items,
+        Math.ceil(itemResult.items.length / 10) || 1
+      );
         renderClaims(claimResult.claims);
         renderAccounts(summary.users);
         renderRecentActivity(itemResult.items);

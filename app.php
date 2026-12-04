@@ -783,7 +783,7 @@ function campus_ml_image_embeddings(array $items): array
                 throw new RuntimeException('Could not save a temporary image file.');
             }
 
-            $imagePaths[(string) $itemId] = $temporaryPath;
+            $imagePaths[(string) $itemId][] = $temporaryPath;
         }
 
         if ($imagePaths === []) {

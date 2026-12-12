@@ -80,6 +80,8 @@ CREATE TABLE `items` (
   `location` varchar(255) NOT NULL,
   `incident_date` date NOT NULL,
   `incident_time` time DEFAULT NULL,
+  `received_by` varchar(160) DEFAULT NULL,
+  `surrendered_by` varchar(160) DEFAULT NULL,
   `status` varchar(20) NOT NULL DEFAULT 'pending',
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime NOT NULL DEFAULT current_timestamp()

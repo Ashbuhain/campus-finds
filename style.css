@@ -3436,6 +3436,10 @@ input {
   background: #fff;
 }
 
+.item-detail-card.found-photo-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .item-detail-photo {
   display: grid;
   min-height: 310px;
@@ -3448,6 +3452,16 @@ input {
   height: 100%;
   max-height: 540px;
   object-fit: cover;
+}
+
+.item-detail-card.found-photo-only .item-detail-photo {
+  min-height: 240px;
+  max-height: 520px;
+}
+
+.item-detail-card.found-photo-only .item-detail-photo img {
+  max-height: 520px;
+  object-fit: contain;
 }
 
 .item-detail-body {

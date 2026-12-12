@@ -23,7 +23,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
           <div>
             <p class="dashboard-eyebrow">Campus administration</p>
             <h1>Registered accounts</h1>
-            <p class="dashboard-subtitle">Search student and School Admin accounts registered in Campus Finds.</p>
+            <p class="dashboard-subtitle">Search student, staff, and School Admin accounts registered in Campus Finds.</p>
           </div>
         </div>
         <p class="admin-data-error" id="accounts-error" role="alert" hidden></p>
@@ -50,7 +50,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
           <div class="admin-empty-state" id="account-empty" hidden>
             <span aria-hidden="true">♙</span>
             <strong>No accounts found</strong>
-            <p>Try changing your search or register a student account.</p>
+            <p>Try changing your search or register a student account for an administrator to assign a role.</p>
           </div>
         </section>
         <footer class="dashboard-footer">
@@ -106,7 +106,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
         const roleSelect = document.createElement("select");
         roleSelect.className = "account-role-select";
         roleSelect.setAttribute("aria-label", `Account role for ${account.first_name} ${account.last_name}`);
-        for (const [value, label] of [["student", "Student"], ["admin", "School Admin"]]) {
+        for (const [value, label] of [["student", "Student"], ["staff", "Staff"], ["admin", "School Admin"]]) {
           const option = document.createElement("option");
           option.value = value;
           option.textContent = label;
@@ -119,7 +119,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
         roleSelect.addEventListener("change", async () => {
           const nextRole = roleSelect.value;
           const previousRole = account.role;
-          const roleLabel = nextRole === "admin" ? "School Admin" : "Student";
+          const roleLabel = { student: "Student", staff: "Staff", admin: "School Admin" }[nextRole];
           if (!window.confirm(`Change ${account.first_name} ${account.last_name}'s role to ${roleLabel}?`)) {
             roleSelect.value = previousRole;
             return;

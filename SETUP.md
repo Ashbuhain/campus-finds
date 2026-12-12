@@ -120,7 +120,7 @@ try {
 
 Run this once for each authorized administrator. The script runs only in the command line, requires a `@cvsu.edu.ph` email and a 12-character minimum password, and will not overwrite an existing account. On a hosted server, run it through the provider's secure shell/CLI and configure the database environment variables first.
 
-Students can then create accounts at `register.html` using their CvSU email and log in at `index.html`. Successful logins are routed by the database role. Student pages and School Admin pages are protected by server-side role checks. An authorized School Admin can change account roles from **Registered accounts**; admins cannot change their own role or demote the last School Admin.
+Students can then create accounts at `register.html` using their CvSU email and log in at `index.html`. Staff accounts use the same campus member portal: an authorized School Admin can assign the **Staff** role from **Registered accounts** after the person registers. Successful logins are routed by the database role. Student and staff pages are protected by server-side member-role checks, while School Admin pages remain restricted to admins. Admins cannot change their own role or demote the last School Admin.
 
 ## Optional local demo accounts
 
@@ -130,7 +130,7 @@ For local demonstrations only, run `& 'C:\xampp\php\php.exe' '.\seed-demo-accoun
 
 1. A student or School Admin submits a lost/found report, with an optional JPEG, PNG, or WebP photo (up to 10 MB). A student may also attach one private claim-evidence photo up to 10 MB.
 2. Newly submitted reports appear in student browse immediately; School Admin can hide a report when needed.
-3. Students can browse and search reports. They can submit one private ownership claim per found item they did not report.
+3. Students and staff can browse reports. For found items, non-admin members see the photo only; item details remain available to School Admin. Members can submit one private ownership claim per found item they did not report.
 4. School Admin verifies ownership proof, then approves or declines the claim. Approval resolves the item and rejects any other open claims for it.
 5. School Admin marks approved claims as **Ready for Pickup**. Students can track claim progress and updates on **My reports & claims**.
 

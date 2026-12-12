@@ -46,7 +46,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
           </article>
           <article class="stat-card">
             <span class="stat-icon blue" aria-hidden="true">♙</span>
-            <div><p>Student accounts</p><strong id="student-count">—</strong><small>Registered on Campus Finds</small></div>
+            <div><p>Student &amp; staff accounts</p><strong id="student-count">—</strong><small>Campus member accounts</small></div>
           </article>
           <article class="stat-card">
             <span class="stat-icon green" aria-hidden="true">⌕</span>
@@ -104,7 +104,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
           </section>
           <section class="admin-overview-card" aria-labelledby="accounts-overview-heading">
             <div class="admin-overview-heading">
-              <div><h2 id="accounts-overview-heading">Student accounts</h2><p>Recently registered students</p></div>
+              <div><h2 id="accounts-overview-heading">Student &amp; staff accounts</h2><p>Recently registered campus members</p></div>
             </div>
             <div class="admin-activity-list" id="account-overview-list" aria-live="polite"></div>
           </section>
@@ -374,16 +374,16 @@ async function openItemPhotoManager(item) {
     function renderAccounts(users) {
       const list = document.querySelector("#account-overview-list");
       list.replaceChildren();
-      const students = users.filter((user) => user.role === "student").slice(0, 3);
-      if (students.length === 0) {
-        list.append(makeOverviewItem("No student accounts yet", "Registered students will appear here", "", "♙"));
+      const members = users.filter((user) => ["student", "staff"].includes(user.role)).slice(0, 3);
+      if (members.length === 0) {
+        list.append(makeOverviewItem("No student or staff accounts yet", "Registered campus members will appear here", "", "♙"));
         return;
       }
-      for (const student of students) {
-        const details = [student.student_number, student.program].filter(Boolean).join(" · ");
+      for (const member of members) {
+        const details = [member.role === "staff" ? "Staff" : "Student", member.student_number, member.program].filter(Boolean).join(" · ");
         list.append(makeOverviewItem(
-          `${student.first_name} ${student.last_name}`,
-          details || student.email,
+          `${member.first_name} ${member.last_name}`,
+          details || member.email,
           "",
           "♙"
         ));
@@ -527,7 +527,7 @@ async function openItemPhotoManager(item) {
         if (!itemResponse.ok) throw new Error(itemResult.error || "Could not load reports.");
         if (!claimResponse.ok) throw new Error(claimResult.error || "Could not load ownership claims.");
         if (!smartMatchResponse.ok) throw new Error(smartMatchResult.error || "Could not load smart match suggestions.");
-        document.querySelector("#student-count").textContent = summary.summary.student;
+        document.querySelector("#student-count").textContent = Number(summary.summary.student || 0) + Number(summary.summary.staff || 0);
         document.querySelector("#pending-report-count").textContent = summary.items.pending;
         document.querySelector("#found-report-count").textContent = summary.items.found;
         renderItemReviews(

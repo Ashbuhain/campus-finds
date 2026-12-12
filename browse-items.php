@@ -187,9 +187,10 @@ if ($isAdmin) {
       for (const item of pageItems) {
         const card = document.createElement("article");
         card.className = `item-card${isAdminBrowse ? " admin-browse-card" : ""}`;
-        const imageLink = document.createElement("a");
+        const photoOnlyFound = !isAdminBrowse && item.item_type === "found";
+        const imageLink = document.createElement(photoOnlyFound ? "div" : "a");
         imageLink.className = "item-card-image";
-        imageLink.href = `item-details.php?id=${encodeURIComponent(item.id)}`;
+        if (!photoOnlyFound) imageLink.href = `item-details.php?id=${encodeURIComponent(item.id)}`;
         if (Number(item.has_image)) {
         const imageIds = String(item.image_ids || "")
           .split(",")
@@ -198,7 +199,7 @@ if ($isAdmin) {
         for (const imageId of imageIds) {
           const image = document.createElement("img");
           image.src = `api.php?action=image&imageId=${encodeURIComponent(imageId)}`;
-          image.alt = item.title;
+          image.alt = photoOnlyFound ? "Photo of a found item" : item.title;
           image.loading = "lazy";
           imageLink.append(image);
         }
@@ -209,6 +210,11 @@ if ($isAdmin) {
           placeholder.setAttribute("aria-hidden", "true");
           placeholder.textContent = item.item_type === "found" ? "▧" : "⌕";
           imageLink.append(placeholder);
+        }
+        if (photoOnlyFound) {
+          card.append(imageLink);
+          itemGrid.append(card);
+          continue;
         }
         if (isAdminBrowse) {
           const imageBadges = document.createElement("span");

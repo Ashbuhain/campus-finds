@@ -30,12 +30,29 @@ if ($isAdmin) {
         <article class="item-detail-card" id="item-detail" hidden>
           <div class="item-detail-photo" id="item-photo"></div>
           <div class="item-detail-body">
-            <div class="item-detail-labels"><span class="status-pill" id="item-type"></span><span class="item-category" id="item-category"></span></div>
-            <h1 id="item-title"></h1>
-            <p class="item-detail-meta" id="item-date"></p>
-            <p class="item-detail-meta" id="item-location"></p>
-            <div class="item-detail-description" id="item-description"></div>
-            <div class="item-detail-owner" id="item-owner"></div>
+            <div id="item-detail-info">
+              <div class="item-detail-labels"><span class="status-pill" id="item-type"></span><span class="item-category" id="item-category"></span></div>
+              <h1 id="item-title"></h1>
+              <p class="item-detail-meta" id="item-date"></p>
+              <p class="item-detail-meta" id="item-location"></p>
+              <div class="item-detail-description" id="item-description"></div>
+              <div class="item-detail-owner" id="item-owner"></div>
+            </div>
+            <?php if ($isAdmin): ?>
+              <form class="claim-form admin-custody-form" id="admin-custody-form" hidden>
+                <h2>Found item handover</h2>
+                <div class="field">
+                  <label for="received-by">Received by</label>
+                  <input id="received-by" name="receivedBy" type="text" maxlength="160" autocomplete="name" placeholder="Name of the person who received the item">
+                </div>
+                <div class="field">
+                  <label for="surrendered-by">Surrendered by</label>
+                  <input id="surrendered-by" name="surrenderedBy" type="text" maxlength="160" autocomplete="name" placeholder="Name of the person who turned in the item">
+                </div>
+                <button class="submit-button" type="submit">Save handover details</button>
+                <p class="profile-message" id="admin-custody-message" role="status" aria-live="polite"></p>
+              </form>
+            <?php endif; ?>
             <form class="claim-form" id="claim-form" hidden>
               <h2>Is this yours?</h2>
               <p>Describe private details only the owner would know. Your proof is visible only to School Admin.</p>
@@ -66,6 +83,8 @@ if ($isAdmin) {
     const claimMessage = document.querySelector("#claim-message");
     const claimImageInput = document.querySelector("#claim-image");
     const claimImagePreview = document.querySelector("#claim-image-preview");
+    const custodyForm = document.querySelector("#admin-custody-form");
+    const custodyMessage = document.querySelector("#admin-custody-message");
     const claimStatusLabels = {
       pending: "waiting for School Admin review",
       processing: "verified",
@@ -80,6 +99,16 @@ if ($isAdmin) {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "This item is unavailable.");
         const item = result.item;
+        const photoOnlyFound = <?= $isAdmin ? 'false' : 'true' ?> && item.item_type === "found";
+        if (custodyForm && item.item_type === "found") {
+          custodyForm.hidden = false;
+          custodyForm.querySelector("#received-by").value = item.received_by || "";
+          custodyForm.querySelector("#surrendered-by").value = item.surrendered_by || "";
+        }
+        if (photoOnlyFound) {
+          itemCard.classList.add("found-photo-only");
+          document.querySelector("#item-detail-info").hidden = true;
+        }
         const type = document.querySelector("#item-type");
         type.textContent = item.item_type === "found" ? "Found item" : "Lost item";
         type.classList.add(item.item_type);
@@ -104,7 +133,7 @@ if ($isAdmin) {
         let currentIndex = 0;
 
         const image = document.createElement("img");
-        image.alt = item.title;
+        image.alt = photoOnlyFound ? "Photo of a found item" : item.title;
         image.loading = "lazy";
 
         function showPhoto(index) {
@@ -144,6 +173,9 @@ if ($isAdmin) {
           document.querySelector("#item-photo").append(placeholder);
         }
         claimForm.hidden = !item.can_claim || <?= $isAdmin ? 'true' : 'false' ?>;
+        if (photoOnlyFound && !item.can_claim) {
+          document.querySelector(".item-detail-body").hidden = true;
+        }
         if (item.my_claim_status) {
           const claimStatus = claimStatusLabels[item.my_claim_status] || item.my_claim_status.replaceAll("_", " ");
           claimMessage.textContent = `Your ownership claim is ${claimStatus}.`;
@@ -159,6 +191,33 @@ if ($isAdmin) {
         statusMessage.textContent = error.message;
       }
     }
+
+    custodyForm?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      custodyMessage.textContent = "";
+      const submitButton = custodyForm.querySelector("button[type='submit']");
+      submitButton.disabled = true;
+      try {
+        const response = await fetch("api.php?action=admin-item-custody", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+          body: JSON.stringify({
+            itemId,
+            receivedBy: custodyForm.querySelector("#received-by").value,
+            surrenderedBy: custodyForm.querySelector("#surrendered-by").value
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not save the handover details.");
+        custodyMessage.textContent = result.message;
+      } catch (error) {
+        custodyMessage.textContent = error.message || "Could not save the handover details.";
+        custodyMessage.classList.add("error");
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
 
     claimImageInput.addEventListener("change", () => {
       const file = claimImageInput.files[0];

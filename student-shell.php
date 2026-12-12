@@ -24,7 +24,7 @@ function campus_student_sidebar(string $active, string $csrfToken): void
       <div class="dashboard-nav-group">
         <a class="dashboard-product" href="student-overview.php">
           <strong class="dashboard-system-name">ONLINE LOST AND FOUND MANAGEMENT FOR THE STUDENTS OF CAVITE STATE UNIVERSITY-CAVITE CITY CAMPUS</strong>
-          <span>Student Portal</span>
+          <span>Student &amp; Staff Portal</span>
         </a>
         <nav class="dashboard-nav" aria-label="Student navigation">
           <?php foreach ($links as $key => [$url, $icon, $label]): ?>

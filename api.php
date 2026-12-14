@@ -1068,7 +1068,7 @@ if ($method === 'GET' && $action === 'image') {
     }
 
     if ($action === 'report-item') {
-        $user = campus_require_api_roles(['student', 'admin']);
+        $user = campus_require_api_roles(['student', 'staff', 'admin']);
         $type = campus_input_text($input, 'itemType');
         $title = trim(campus_input_text($input, 'title'));
         $category = trim(campus_input_text($input, 'category'));

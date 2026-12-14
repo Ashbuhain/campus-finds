@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'app.php';
-$user = campus_require_page_roles(['student', 'admin']);
+$user = campus_require_page_roles(['student', 'staff', 'admin']);
 $isAdmin = $user['role'] === 'admin';
 $csrfToken = campus_csrf_token();
 if ($isAdmin) {
@@ -119,6 +119,21 @@ if ($isAdmin) {
               </div>
               <p class="profile-message" id="report-message" role="status" aria-live="polite"></p>
             </form>
+          <dialog class="privacy-consent-dialog" id="privacy-consent-dialog" aria-labelledby="privacy-consent-title" aria-describedby="privacy-consent-copy">
+            <form method="dialog" class="privacy-consent-content">
+              <h2 id="privacy-consent-title">Privacy notice for item reports</h2>
+              <div id="privacy-consent-copy">
+                <p>Campus Finds will process your account details and the information and photos you provide to record and manage this lost-and-found report, review it, and help coordinate the return of an item.</p>
+                <p>Your report and photos may be accessed by authorized School Admin staff. Published item information may be shown to the campus community. Do not include passwords, full ID numbers, or other sensitive personal information.</p>
+                <p>Your information will be kept only as long as needed for these purposes and applicable CvSU records policies. You may ask about your personal data or exercise your data privacy rights through the CvSU Data Protection Officer using the university’s official channels.</p>
+              </div>
+              <label class="privacy-consent-check"><input id="privacy-consent-ack" type="checkbox" required> I have read this privacy notice and agree to submit the information in this report for these purposes.</label>
+              <div class="profile-actions">
+                <button class="submit-button" id="privacy-consent-continue" type="button">Agree and submit report</button>
+                <button class="report-change-type" type="button" id="privacy-consent-cancel">Go back</button>
+              </div>
+            </form>
+          </dialog>
           <aside class="report-guidance" hidden>
               <span class="guide-shield" aria-hidden="true">♧</span>
               <h2>Keep your report safe</h2>
@@ -166,6 +181,9 @@ if ($isAdmin) {
     const imageInput = document.querySelector("#item-image");
     const imagePreview = document.querySelector("#image-preview");
     const submitButton = document.querySelector("#submit-report");
+    const privacyConsentDialog = document.querySelector("#privacy-consent-dialog");
+    const privacyConsentAck = document.querySelector("#privacy-consent-ack");
+    let privacyConsentConfirmed = false;
     const reportTypePicker = document.querySelector("#report-type-picker");
     const reportForm = document.querySelector("#report-form");
     const reportTypeInput = document.querySelector("#item-type");
@@ -380,6 +398,13 @@ function renderImagePreviews() {
 
 
     form.addEventListener("submit", async (event) => {
+      if (!privacyConsentConfirmed) {
+        event.preventDefault();
+        privacyConsentAck.checked = false;
+        privacyConsentDialog.showModal();
+        return;
+      }
+      privacyConsentConfirmed = false;
       event.preventDefault();
       message.textContent = "";
       message.classList.remove("error");
@@ -413,6 +438,17 @@ function renderImagePreviews() {
         submitButton.disabled = false;
       }
     });
+
+    document.querySelector("#privacy-consent-continue").addEventListener("click", () => {
+      if (!privacyConsentAck.checked) {
+        privacyConsentAck.reportValidity();
+        return;
+      }
+      privacyConsentConfirmed = true;
+      privacyConsentDialog.close();
+      form.requestSubmit();
+    });
+    document.querySelector("#privacy-consent-cancel").addEventListener("click", () => privacyConsentDialog.close());
 
     loadAdminItemReports();
 

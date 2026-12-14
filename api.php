@@ -42,7 +42,7 @@ try {
     }
 
     if ($method === 'GET' && $action === 'browse') {
-        $viewer = campus_require_api_roles(['student', 'admin']);
+        $viewer = campus_require_api_roles(['student', 'staff', 'admin']);
         $type = campus_input_text($_GET, 'type');
         $query = trim(campus_input_text($_GET, 'q'));
         if ($type !== '' && !in_array($type, ['lost', 'found'], true)) {
@@ -129,7 +129,7 @@ try {
     }
 
     if ($method === 'GET' && $action === 'item') {
-        $viewer = campus_require_api_roles(['student', 'admin']);
+        $viewer = campus_require_api_roles(['student', 'staff', 'admin']);
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
         if (!$id) {
             campus_json(['error' => 'Choose a valid item.'], 422);
@@ -172,8 +172,7 @@ try {
             && $item['my_claim_status'] === null;
         if ($item['item_type'] === 'found' && $viewer['role'] !== 'admin') {
             $item = array_intersect_key($item, array_flip([
-                'id', 'item_type', 'title', 'category', 'description', 'incident_date', 'incident_time',
-                'status', 'created_at', 'reporter_first_name', 'reporter_last_name', 'is_mine',
+                'id', 'item_type', 'title', 'category', 'status', 'is_mine',
                 'has_image', 'image_ids', 'pending_claims', 'my_claim_status', 'can_claim',
             ]));
         }

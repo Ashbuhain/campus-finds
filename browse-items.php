@@ -187,7 +187,7 @@ if ($isAdmin) {
       for (const item of pageItems) {
         const card = document.createElement("article");
         card.className = `item-card${isAdminBrowse ? " admin-browse-card" : ""}`;
-        const limitedFoundDetails = !isAdminBrowse && item.item_type === "found";
+        const hideFoundLocation = !isAdminBrowse && item.item_type === "found";
         const imageLink = document.createElement("a");
         imageLink.className = "item-card-image";
         imageLink.href = `item-details.php?id=${encodeURIComponent(item.id)}`;
@@ -243,12 +243,8 @@ if ($isAdmin) {
           const category = document.createElement("span");
           category.className = "item-category";
           category.textContent = item.category;
-          if (limitedFoundDetails) {
-            content.append(category);
-          } else {
-            content.append(type, category);
-          }
-          if (item.item_type === "found" && !limitedFoundDetails) {
+          content.append(type, category);
+          if (item.item_type === "found") {
             const claimStatus = document.createElement("span");
             const claimed = Number(item.is_claimed) === 1;
             claimStatus.className = "status-pill " + (claimed ? "claimed" : "unclaimed");
@@ -261,15 +257,14 @@ if ($isAdmin) {
         titleLink.href = imageLink.href;
         titleLink.textContent = item.title;
         title.append(titleLink);
-        if (limitedFoundDetails) {
+        if (!hideFoundLocation) {
+          const location = document.createElement("p");
+          location.className = "item-card-location";
+          location.textContent = `⌖ ${item.location}`;
+          content.append(title, location);
+        } else {
           content.append(title);
-          card.append(imageLink, content);
-          itemGrid.append(card);
-          continue;
         }
-        const location = document.createElement("p");
-        location.className = "item-card-location";
-        location.textContent = `⌖ ${item.location}`;
         const date = document.createElement("p");
         date.className = "item-card-date";
         const incidentTime = formatIncidentTime(item.incident_time);
@@ -291,7 +286,7 @@ if ($isAdmin) {
         } else {
           footer.append(reporter, details);
         }
-        content.append(title, location, date, footer);
+        content.append(date, footer);
         card.append(imageLink, content);
         itemGrid.append(card);
       }

@@ -99,35 +99,32 @@ if ($isAdmin) {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "This item is unavailable.");
         const item = result.item;
-        const limitFoundDetails = <?= $isAdmin ? 'false' : 'true' ?> && item.item_type === "found";
+        const hideFoundLocation = <?= $isAdmin ? 'false' : 'true' ?> && item.item_type === "found";
         if (custodyForm && item.item_type === "found") {
           custodyForm.hidden = false;
           custodyForm.querySelector("#received-by").value = item.received_by || "";
           custodyForm.querySelector("#surrendered-by").value = item.surrendered_by || "";
         }
         const type = document.querySelector("#item-type");
-        type.hidden = limitFoundDetails;
         type.textContent = item.item_type === "found" ? "Found item" : "Lost item";
         type.classList.add(item.item_type);
         document.querySelector("#item-category").textContent = item.category;
         document.querySelector("#item-title").textContent = item.title;
-        document.querySelector("#item-date").hidden = limitFoundDetails;
-        document.querySelector("#item-location").hidden = limitFoundDetails;
+        const location = document.querySelector("#item-location");
+        location.hidden = hideFoundLocation;
         const timeLabel = item.incident_time
           ? ` · ${new Date(`2000-01-01T${item.incident_time}`).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`
           : "";
         document.querySelector("#item-date").textContent = `${item.item_type === "found" ? "Found" : "Lost"} on ${item.incident_date}${timeLabel}`;
-        document.querySelector("#item-location").textContent = `⌖ ${item.location}`;
+        if (!hideFoundLocation) location.textContent = `⌖ ${item.location}`;
         const description = document.querySelector("#item-description");
-        description.hidden = limitFoundDetails;
-        if (!limitFoundDetails) description.textContent = item.description || "";
+        description.hidden = false;
+        description.textContent = item.description || "";
         const owner = document.querySelector("#item-owner");
-        owner.hidden = limitFoundDetails;
-        if (!limitFoundDetails) {
-          owner.textContent = Number(item.is_mine)
-            ? "This is your report."
-            : `Reported by ${[item.reporter_first_name, item.reporter_last_name].filter(Boolean).join(" ")}`;
-        }
+        owner.hidden = false;
+        owner.textContent = Number(item.is_mine)
+          ? "This is your report."
+          : `Reported by ${[item.reporter_first_name, item.reporter_last_name].filter(Boolean).join(" ")}`;
         if (Number(item.has_image)) {
         const imageIds = String(item.image_ids || "")
         .split(",")
@@ -184,7 +181,7 @@ if ($isAdmin) {
           const claimStatus = claimStatusLabels[item.my_claim_status] || item.my_claim_status.replaceAll("_", " ");
           claimMessage.textContent = `Your ownership claim is ${claimStatus}.`;
         }
-        if (!limitFoundDetails && item.status === "pending") {
+        if (item.status === "pending") {
           statusMessage.textContent = "This report is awaiting School Admin review and is visible only to you.";
         } else {
           statusMessage.textContent = "";

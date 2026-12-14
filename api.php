@@ -80,7 +80,9 @@ try {
             foreach ($items as $index => $item) {
                 if ($item['item_type'] === 'found') {
                     $items[$index] = array_intersect_key($item, array_flip([
-                        'id', 'item_type', 'title', 'category', 'has_image', 'image_ids',
+                        'id', 'item_type', 'title', 'category', 'description', 'incident_date', 'incident_time',
+                        'status', 'created_at', 'reporter_first_name', 'reporter_last_name',
+                        'has_image', 'image_ids', 'pending_claims', 'is_claimed',
                     ]));
                 }
             }
@@ -170,8 +172,9 @@ try {
             && $item['my_claim_status'] === null;
         if ($item['item_type'] === 'found' && $viewer['role'] !== 'admin') {
             $item = array_intersect_key($item, array_flip([
-                'id', 'item_type', 'title', 'category', 'has_image', 'image_ids',
-                'my_claim_status', 'can_claim',
+                'id', 'item_type', 'title', 'category', 'description', 'incident_date', 'incident_time',
+                'status', 'created_at', 'reporter_first_name', 'reporter_last_name', 'is_mine',
+                'has_image', 'image_ids', 'pending_claims', 'my_claim_status', 'can_claim',
             ]));
         }
         campus_json(['item' => $item]);

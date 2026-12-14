@@ -187,10 +187,10 @@ if ($isAdmin) {
       for (const item of pageItems) {
         const card = document.createElement("article");
         card.className = `item-card${isAdminBrowse ? " admin-browse-card" : ""}`;
-        const photoOnlyFound = !isAdminBrowse && item.item_type === "found";
-        const imageLink = document.createElement(photoOnlyFound ? "div" : "a");
+        const limitedFoundDetails = !isAdminBrowse && item.item_type === "found";
+        const imageLink = document.createElement("a");
         imageLink.className = "item-card-image";
-        if (!photoOnlyFound) imageLink.href = `item-details.php?id=${encodeURIComponent(item.id)}`;
+        imageLink.href = `item-details.php?id=${encodeURIComponent(item.id)}`;
         if (Number(item.has_image)) {
         const imageIds = String(item.image_ids || "")
           .split(",")
@@ -199,7 +199,7 @@ if ($isAdmin) {
         for (const imageId of imageIds) {
           const image = document.createElement("img");
           image.src = `api.php?action=image&imageId=${encodeURIComponent(imageId)}`;
-          image.alt = photoOnlyFound ? "Photo of a found item" : item.title;
+          image.alt = item.title;
           image.loading = "lazy";
           imageLink.append(image);
         }
@@ -210,11 +210,6 @@ if ($isAdmin) {
           placeholder.setAttribute("aria-hidden", "true");
           placeholder.textContent = item.item_type === "found" ? "▧" : "⌕";
           imageLink.append(placeholder);
-        }
-        if (photoOnlyFound) {
-          card.append(imageLink);
-          itemGrid.append(card);
-          continue;
         }
         if (isAdminBrowse) {
           const imageBadges = document.createElement("span");
@@ -248,8 +243,12 @@ if ($isAdmin) {
           const category = document.createElement("span");
           category.className = "item-category";
           category.textContent = item.category;
-          content.append(type, category);
-          if (item.item_type === "found") {
+          if (limitedFoundDetails) {
+            content.append(category);
+          } else {
+            content.append(type, category);
+          }
+          if (item.item_type === "found" && !limitedFoundDetails) {
             const claimStatus = document.createElement("span");
             const claimed = Number(item.is_claimed) === 1;
             claimStatus.className = "status-pill " + (claimed ? "claimed" : "unclaimed");
@@ -262,6 +261,12 @@ if ($isAdmin) {
         titleLink.href = imageLink.href;
         titleLink.textContent = item.title;
         title.append(titleLink);
+        if (limitedFoundDetails) {
+          content.append(title);
+          card.append(imageLink, content);
+          itemGrid.append(card);
+          continue;
+        }
         const location = document.createElement("p");
         location.className = "item-card-location";
         location.textContent = `⌖ ${item.location}`;

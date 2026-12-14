@@ -148,6 +148,7 @@ CREATE TABLE `password_reset_codes` (
 
 CREATE TABLE `pending_registrations` (
   `email` varchar(254) NOT NULL,
+  `role` varchar(20) NOT NULL DEFAULT 'student',
   `first_name` varchar(100) NOT NULL,
   `last_name` varchar(100) NOT NULL,
   `student_number` varchar(100) NOT NULL,

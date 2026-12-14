@@ -870,6 +870,7 @@ if ($method === 'GET' && $action === 'image') {
         }
 
         $profile = [
+            'role' => strtolower(trim(campus_input_text($input, 'role'))),
             'first_name' => trim(campus_input_text($input, 'firstName')),
             'last_name' => trim(campus_input_text($input, 'lastName')),
             'student_number' => trim(campus_input_text($input, 'studentNumber')),
@@ -880,12 +881,13 @@ if ($method === 'GET' && $action === 'image') {
 
         if (
             in_array('', $profile, true) ||
+            !in_array($profile['role'], ['student', 'staff'], true) ||
             !filter_var($profile['email'], FILTER_VALIDATE_EMAIL) ||
             !str_ends_with($profile['email'], '@cvsu.edu.ph') ||
             strlen($password) < 8 ||
             strlen($password) > 72
         ) {
-            campus_json(['error' => 'Enter valid student details and a password between 8 and 72 characters.'], 422);
+            campus_json(['error' => 'Choose Student or Staff and enter valid account details with a password between 8 and 72 characters.'], 422);
         }
 
         $database = campus_db();
@@ -916,21 +918,21 @@ if ($method === 'GET' && $action === 'image') {
         ];
         $saveRegistrationSql = campus_db_driver() === 'pgsql'
             ? "INSERT INTO pending_registrations
-                (email, first_name, last_name, student_number, program, password_hash, code_hash, expires_at, requested_at, attempts)
+                (email, role, first_name, last_name, student_number, program, password_hash, code_hash, expires_at, requested_at, attempts)
              VALUES
-                (:email, :first_name, :last_name, :student_number, :program, :password_hash, :code_hash,
+                (:email, :role, :first_name, :last_name, :student_number, :program, :password_hash, :code_hash,
                  CURRENT_TIMESTAMP + INTERVAL '10 minutes', CURRENT_TIMESTAMP, 0)
              ON CONFLICT (email) DO UPDATE SET first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name,
-                 student_number = EXCLUDED.student_number, program = EXCLUDED.program,
+                  role = EXCLUDED.role, student_number = EXCLUDED.student_number, program = EXCLUDED.program,
                  password_hash = EXCLUDED.password_hash, code_hash = EXCLUDED.code_hash,
                  expires_at = EXCLUDED.expires_at, requested_at = EXCLUDED.requested_at, attempts = 0"
             : 'INSERT INTO pending_registrations
-                (email, first_name, last_name, student_number, program, password_hash, code_hash, expires_at, requested_at, attempts)
+                (email, role, first_name, last_name, student_number, program, password_hash, code_hash, expires_at, requested_at, attempts)
              VALUES
-                (:email, :first_name, :last_name, :student_number, :program, :password_hash, :code_hash,
+                (:email, :role, :first_name, :last_name, :student_number, :program, :password_hash, :code_hash,
                  DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 10 MINUTE), CURRENT_TIMESTAMP, 0)
              ON DUPLICATE KEY UPDATE first_name = VALUES(first_name), last_name = VALUES(last_name),
-                 student_number = VALUES(student_number), program = VALUES(program),
+                  role = VALUES(role), student_number = VALUES(student_number), program = VALUES(program),
                  password_hash = VALUES(password_hash), code_hash = VALUES(code_hash),
                  expires_at = VALUES(expires_at), requested_at = VALUES(requested_at), attempts = 0';
         $saveRegistration = $database->prepare($saveRegistrationSql);
@@ -1008,7 +1010,7 @@ if ($method === 'GET' && $action === 'image') {
         $database->beginTransaction();
         try {
             $pendingQuery = $database->prepare(
-                'SELECT email, first_name, last_name, student_number, program, password_hash, code_hash
+                'SELECT email, role, first_name, last_name, student_number, program, password_hash, code_hash
                  FROM pending_registrations
                  WHERE email = :email AND expires_at > CURRENT_TIMESTAMP AND attempts < 5
                  FOR UPDATE'
@@ -1031,10 +1033,11 @@ if ($method === 'GET' && $action === 'image') {
 
             $createAccount = $database->prepare(
                 'INSERT INTO users (first_name, last_name, student_number, program, email, password_hash, role)
-                 VALUES (:first_name, :last_name, :student_number, :program, :email, :password_hash, \'student\')'
+                 VALUES (:first_name, :last_name, :student_number, :program, :email, :password_hash, :role)'
             );
             try {
                 $createAccount->execute([
+                    'role' => in_array($pending['role'] ?? '', ['student', 'staff'], true) ? $pending['role'] : 'student',
                     'first_name' => $pending['first_name'],
                     'last_name' => $pending['last_name'],
                     'student_number' => $pending['student_number'],

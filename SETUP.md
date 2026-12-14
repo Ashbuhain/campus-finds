@@ -120,7 +120,7 @@ try {
 
 Run this once for each authorized administrator. The script runs only in the command line, requires a `@cvsu.edu.ph` email and a 12-character minimum password, and will not overwrite an existing account. On a hosted server, run it through the provider's secure shell/CLI and configure the database environment variables first.
 
-Students can then create accounts at `register.html` using their CvSU email and log in at `index.html`. Staff accounts use the same campus member portal: an authorized School Admin can assign the **Staff** role from **Registered accounts** after the person registers. Successful logins are routed by the database role. Student and staff pages are protected by server-side member-role checks, while School Admin pages remain restricted to admins. Admins cannot change their own role or demote the last School Admin.
+Students and staff can create accounts at `register.html` using their CvSU email, choose the **Student** or **Staff** role, and log in at `index.html`. Both roles use the same campus member portal. Successful logins are routed by the database role. Student and staff pages are protected by server-side member-role checks, while School Admin pages remain restricted to admins. Admins cannot change their own role or demote the last School Admin.
 
 ## Optional local demo accounts
 

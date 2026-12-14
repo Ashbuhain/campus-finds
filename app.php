@@ -243,6 +243,7 @@ function campus_db(): PDO
     $database->exec(
         "CREATE TABLE IF NOT EXISTS pending_registrations (
             email VARCHAR(254) NOT NULL PRIMARY KEY,
+            role VARCHAR(20) NOT NULL DEFAULT 'student',
             first_name VARCHAR(100) NOT NULL,
             last_name VARCHAR(100) NOT NULL,
             student_number VARCHAR(100) NOT NULL,
@@ -255,6 +256,10 @@ function campus_db(): PDO
             INDEX pending_registrations_expiry (expires_at)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
+    $pendingRegistrationRoleColumn = $database->query("SHOW COLUMNS FROM pending_registrations LIKE 'role'")->fetch();
+    if (!$pendingRegistrationRoleColumn) {
+        $database->exec("ALTER TABLE pending_registrations ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'student' AFTER email");
+    }
     $database->exec(
         "CREATE TABLE IF NOT EXISTS item_history (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -400,6 +405,7 @@ function campus_postgres_db(): PDO
         )",
         "CREATE TABLE IF NOT EXISTS pending_registrations (
             email VARCHAR(254) PRIMARY KEY,
+            role VARCHAR(20) NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'staff')),
             first_name VARCHAR(100) NOT NULL,
             last_name VARCHAR(100) NOT NULL,
             student_number VARCHAR(100) NOT NULL,
@@ -491,6 +497,7 @@ function campus_postgres_db(): PDO
     }
     $database->exec('ALTER TABLE items ADD COLUMN IF NOT EXISTS received_by VARCHAR(160) NULL');
     $database->exec('ALTER TABLE items ADD COLUMN IF NOT EXISTS surrendered_by VARCHAR(160) NULL');
+    $database->exec("ALTER TABLE pending_registrations ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'student'");
 
     $userRoleConstraint = $database->query(
         "SELECT pg_get_constraintdef(oid)
